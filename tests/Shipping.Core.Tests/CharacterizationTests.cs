@@ -81,20 +81,7 @@ public class CharacterizationTests
         Assert.Equal(137.93, Calc.Calculate(new Order { Express = true, CustomerTier = "GOLD", Lines = Repeat(20, 5, 0.01) }));
 
     // --- Today's values that SHIP-142 deliberately changes (updated in the fix commit) ---
-
-    [Fact]
-    public void ChangesInShip142_GoldExpressMidpoint() =>
-        Assert.Equal(194.20, Calc.Calculate(new Order { Express = true, CustomerTier = "GOLD", Lines = Repeat(15, 5, 1.96) }));
-
-    [Fact]
-    public void ChangesInShip142_GoldExpressDoubleNoise() =>
-        Assert.Equal(139.75, Calc.Calculate(new Order { Express = true, CustomerTier = "GOLD", Lines = Repeat(17, 3, 2) }));
-
-    [Theory]
-    [InlineData(5.1, 15.88)]
-    [InlineData(15.1, 20.38)]
-    public void ChangesInShip142_HalfCentMidpoint(double kg, double expected) =>
-        Assert.Equal(expected, Calc.Calculate(new Order { Lines = { Line(1, kg) } }));
+    // Rounding cases (194.20, 139.75, 15.88, 20.38) moved to Ship142Tests AC5/AC6 with corrected values.
 
     [Fact]
     public void ChangesInShip142_RemotePostalCode_IsIgnoredToday() =>
