@@ -82,8 +82,5 @@ public class CharacterizationTests
 
     // --- Today's values that SHIP-142 deliberately changes (updated in the fix commit) ---
     // Rounding cases (194.20, 139.75, 15.88, 20.38) moved to Ship142Tests AC5/AC6 with corrected values.
-
-    [Fact]
-    public void ChangesInShip142_RemotePostalCode_IsIgnoredToday() =>
-        Assert.Equal(87.43, Calc.Calculate(new Order { Express = true, PostalCode = "X0A 0H0", Lines = { Line(1, 100) } }));
+    // Remote postal code case (87.43, surcharge ignored) moved to Ship142Tests AC2 (now 100.55).
 }

@@ -57,7 +57,21 @@ namespace Shipping.Core
                 return 0;
             }
 
+            // SHIP-142: remote-area surcharge (NT, NU, YT), 15% of the charge, at least $10
+            if (IsRemote(order.PostalCode))
+            {
+                total = total + Math.Max(total * 0.15m, 10m);
+            }
+
             return (double)Math.Round(total, 2, MidpointRounding.AwayFromZero);
+        }
+
+        // Postal codes starting with X (NT, NU) or Y (YT), any case, ignoring surrounding spaces.
+        private static bool IsRemote(string postalCode)
+        {
+            if (string.IsNullOrWhiteSpace(postalCode)) return false;
+            char first = char.ToUpperInvariant(postalCode.Trim()[0]);
+            return first == 'X' || first == 'Y';
         }
     }
 
