@@ -50,7 +50,9 @@ public class Ship142Tests
     public void AC3_Remote_MinimumTenDollars_Gold() => // 58.4672 + 10
         Assert.Equal(68.47, Calc.Calculate(new Order { CustomerTier = "GOLD", PostalCode = "X", Lines = { Line(60, 0.1) } }));
 
-    // Floor boundary, compared on the unrounded charge.
+    // Floor boundary: just below and just above 15% = $10. (Whether the floor is compared on the
+    // rounded or unrounded charge can't be observed here: near the boundary both give the same cents.
+    // AC2 covers "no rounding before the surcharge" for the 15% branch.)
     [Theory]
     [InlineData(135.99, 76.67)] // charge 66.6662, 15% = 9.99993 < 10 -> +10 = 76.6662
     [InlineData(136.20, 76.76)] // charge 66.746, 15% = 10.0119 > 10 -> 76.7579 (the floor would give 76.75)
@@ -81,4 +83,11 @@ public class Ship142Tests
     [InlineData("Z1A")]
     public void AC7_NotRemote_NoSurcharge(string? postalCode) =>
         Assert.Equal(7.84, Calc.Calculate(new Order { PostalCode = postalCode!, Lines = { Line(1, 0.5) } }));
+
+    // Accepted at checkpoint 1: a non-finite weight is not a valid charge; it now throws instead of returning NaN.
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    public void NonFiniteWeight_Throws(double kg) =>
+        Assert.Throws<System.OverflowException>(() => Calc.Calculate(new Order { Lines = { Line(1, kg) } }));
 }
