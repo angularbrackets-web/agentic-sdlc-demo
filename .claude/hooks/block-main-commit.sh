@@ -4,6 +4,13 @@
 # PreToolUse hook for Bash. Exit 2 = block the command and tell the agent why.
 input=$(cat)
 cmd=$(echo "$input" | jq -r '.tool_input.command // ""')
+# Drop heredoc bodies (text being written to a file, e.g. `cat > f <<'EOF' ... EOF`) so prose that
+# mentions "git merge" isn't mistaken for a command. Bodies fed to a shell (`bash <<EOF`, `cat <<EOF | sh`) are kept.
+cmd=$(printf '%s\n' "$cmd" | awk '
+  skip { if ($0 ~ "^[[:space:]]*" term "[[:space:]]*$") skip = 0; next }
+  { print
+    if (match($0, /<<-?[[:space:]]*["\047]?[A-Za-z_][A-Za-z0-9_]*/) && $0 !~ /(^|[^[:alnum:]_])(ba|z|da|k)?sh([[:space:]][^<]*)?<</ && $0 !~ /[|][[:space:]]*(sudo[[:space:]]+)?(ba|z|da|k)?sh([[:space:]]|$)/) {
+      t = substr($0, RSTART, RLENGTH); sub(/^<<-?[[:space:]]*["\047]?/, "", t); term = t; skip = 1 } }')
 cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0
 
 if echo "$cmd" | grep -Eq '(^|[;&| ])git[[:space:]]+(push|merge)([[:space:]]|$)'; then
