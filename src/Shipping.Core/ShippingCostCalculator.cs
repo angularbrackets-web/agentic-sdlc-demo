@@ -12,7 +12,9 @@ namespace Shipping.Core
             if (order == null) throw new ArgumentNullException("order");
             if (order.Lines == null || order.Lines.Count == 0) return 0;
 
-            double total = 0;
+            // SHIP-142: money is exact decimal, rounded once at the end (half-up).
+            // Weight stays double so weight-band selection is unchanged.
+            decimal total = 0;
             double weight = 0;
             int count = 0;
 
@@ -23,30 +25,30 @@ namespace Shipping.Core
                 count = count + l.Quantity;
 
                 // per-line handling charge
-                double h = 0;
-                if (l.IsFragile) h = 2.35 * l.Quantity;
-                else h = 0.85 * l.Quantity;
-                if (l.IsOversize) h = h + 7.5;
-                total = total + Math.Round(h, 2);
+                decimal h = 0;
+                if (l.IsFragile) h = 2.35m * l.Quantity;
+                else h = 0.85m * l.Quantity;
+                if (l.IsOversize) h = h + 7.5m;
+                total = total + h;
             }
 
-            // base rate by weight band
-            if (weight <= 1) total = total + 6.99;
-            else if (weight <= 5) total = total + 9.99;
-            else if (weight <= 20) total = total + 14.99 + (weight - 5) * 0.45;
-            else total = total + 21.74 + (weight - 20) * 0.38;
+            // base rate by weight band (convert weight before subtracting, to avoid double noise)
+            if (weight <= 1) total = total + 6.99m;
+            else if (weight <= 5) total = total + 9.99m;
+            else if (weight <= 20) total = total + 14.99m + ((decimal)weight - 5m) * 0.45m;
+            else total = total + 21.74m + ((decimal)weight - 20m) * 0.38m;
 
             // express
             if (order.Express)
             {
-                total = total * 1.65;
+                total = total * 1.65m;
             }
 
             // loyalty discount (gold customers)
             if (order.CustomerTier == "GOLD")
             {
-                if (count > 50) total = total - total * 0.12;
-                else total = total - total * 0.05;
+                if (count > 50) total = total - total * 0.12m;
+                else total = total - total * 0.05m;
             }
 
             // free shipping promo for big orders (not for express)
@@ -55,7 +57,21 @@ namespace Shipping.Core
                 return 0;
             }
 
-            return Math.Round(total, 2);
+            // SHIP-142: remote-area surcharge (NT, NU, YT), 15% of the charge, at least $10
+            if (IsRemote(order.PostalCode))
+            {
+                total = total + Math.Max(total * 0.15m, 10m);
+            }
+
+            return (double)Math.Round(total, 2, MidpointRounding.AwayFromZero);
+        }
+
+        // Postal codes starting with X (NT, NU) or Y (YT), any case, ignoring surrounding spaces.
+        private static bool IsRemote(string postalCode)
+        {
+            if (string.IsNullOrWhiteSpace(postalCode)) return false;
+            char first = char.ToUpperInvariant(postalCode.Trim()[0]);
+            return first == 'X' || first == 'Y';
         }
     }
 
